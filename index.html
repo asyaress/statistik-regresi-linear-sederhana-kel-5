@@ -1,0 +1,1722 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kelompok 5 - Regresi Linear Sederhana</title>
+    <style>
+        :root {
+            --glass: rgba(9, 18, 33, .64);
+            --line: rgba(255, 255, 255, .18);
+            --text: #f4f8ff;
+            --muted: #b9c7db;
+            --blue: #55c7ff;
+            --blue2: #3d8cff;
+            --green: #36d68a;
+            --yellow: #ffd35a;
+            --orange: #ff9b54;
+            --red: #ff5b76;
+            --shadow: 0 18px 60px rgba(0, 0, 0, .38);
+            --scroll-track: rgba(8, 18, 32, .75);
+            --scroll-thumb: linear-gradient(180deg, rgba(85, 199, 255, .9), rgba(61, 140, 255, .85));
+            --scroll-thumb-hover: linear-gradient(180deg, rgba(133, 222, 255, .95), rgba(95, 163, 255, .92));
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        * {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(85, 199, 255, .88) var(--scroll-track)
+        }
+
+        *::-webkit-scrollbar {
+            width: 11px;
+            height: 11px
+        }
+
+        *::-webkit-scrollbar-track {
+            background: var(--scroll-track);
+            border-radius: 999px
+        }
+
+        *::-webkit-scrollbar-thumb {
+            background: var(--scroll-thumb);
+            border: 2px solid rgba(7, 17, 31, .9);
+            border-radius: 999px
+        }
+
+        *::-webkit-scrollbar-thumb:hover {
+            background: var(--scroll-thumb-hover)
+        }
+
+        *::-webkit-scrollbar-corner {
+            background: transparent
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: Inter, Segoe UI, Arial, sans-serif;
+            color: var(--text);
+            overflow: hidden;
+            background: #07111f
+        }
+
+        .scene {
+            position: fixed;
+            inset: 0;
+            overflow: hidden;
+            background: linear-gradient(to bottom, #6ebdff 0%, #b9e6ff 48%, #90c5a7 66%, #61727b 100%);
+            transition: background 1s ease
+        }
+
+        .scene.rainy {
+            background: linear-gradient(to bottom, #14243c 0%, #253c5c 45%, #4e6674 66%, #34414d 100%)
+        }
+
+        .scene.heavy {
+            background: linear-gradient(to bottom, #071120 0%, #17243a 48%, #45535e 67%, #27313b 100%)
+        }
+
+        .sun {
+            position: absolute;
+            right: 10vw;
+            top: 8vh;
+            width: 105px;
+            height: 105px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #fff9ad 0%, #ffdd58 58%, rgba(255, 221, 88, 0) 72%);
+            box-shadow: 0 0 80px rgba(255, 224, 92, .8);
+            transition: .8s ease
+        }
+
+        .scene.rainy .sun,
+        .scene.heavy .sun {
+            opacity: 0;
+            transform: translateY(-30px)
+        }
+
+        .mountains {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 180px;
+            height: 230px;
+            background: linear-gradient(to top, #254c5a, #3d7484);
+            clip-path: polygon(0 72%, 11% 45%, 21% 72%, 35% 32%, 49% 72%, 64% 40%, 78% 73%, 91% 46%, 100% 70%, 100% 100%, 0 100%);
+            opacity: .78
+        }
+
+        .cloud {
+            position: absolute;
+            background: rgba(255, 255, 255, .88);
+            border-radius: 999px;
+            animation: drift 18s ease-in-out infinite;
+            transition: .6s
+        }
+
+        .cloud:before,
+        .cloud:after {
+            content: "";
+            position: absolute;
+            background: inherit;
+            border-radius: 999px
+        }
+
+        .cloud:before {
+            width: 56%;
+            height: 92%;
+            left: 12%;
+            top: -45%
+        }
+
+        .cloud:after {
+            width: 40%;
+            height: 75%;
+            right: 11%;
+            top: -30%
+        }
+
+        .c1 {
+            width: 180px;
+            height: 52px;
+            left: 8vw;
+            top: 10vh
+        }
+
+        .c2 {
+            width: 260px;
+            height: 70px;
+            right: 18vw;
+            top: 15vh;
+            animation-duration: 24s
+        }
+
+        .c3 {
+            width: 150px;
+            height: 44px;
+            left: 42vw;
+            top: 7vh;
+            animation-duration: 28s
+        }
+
+        .scene.rainy .cloud,
+        .scene.heavy .cloud {
+            background: rgba(180, 194, 210, .9)
+        }
+
+        .scene.clear .cloud {
+            opacity: .55
+        }
+
+        @keyframes drift {
+
+            0%,
+            100% {
+                transform: translateX(0)
+            }
+
+            50% {
+                transform: translateX(34px)
+            }
+        }
+
+        .rain-layer {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 5;
+            overflow: hidden
+        }
+
+        .drop {
+            position: absolute;
+            width: 2px;
+            height: 22px;
+            border-radius: 999px;
+            background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(155, 221, 255, .9));
+            opacity: .75;
+            animation: fall linear infinite;
+            transform: rotate(14deg)
+        }
+
+        @keyframes fall {
+            from {
+                transform: translateY(-50px) translateX(0) rotate(14deg)
+            }
+
+            to {
+                transform: translateY(110vh) translateX(-55px) rotate(14deg)
+            }
+        }
+
+        .city {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 150px;
+            height: 190px;
+            z-index: 2
+        }
+
+        .building {
+            position: absolute;
+            bottom: 0;
+            border-radius: 8px 8px 0 0;
+            background: linear-gradient(to top, #3f5064, #728ba3);
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09)
+        }
+
+        .building:after {
+            content: "";
+            position: absolute;
+            left: 10px;
+            right: 10px;
+            top: 14px;
+            bottom: 14px;
+            background: repeating-linear-gradient(to bottom, rgba(255, 240, 150, .72) 0 10px, transparent 10px 22px)
+        }
+
+        .b1 {
+            left: 4vw;
+            width: 82px;
+            height: 120px
+        }
+
+        .b2 {
+            left: 12vw;
+            width: 110px;
+            height: 160px
+        }
+
+        .b3 {
+            left: 24vw;
+            width: 72px;
+            height: 96px
+        }
+
+        .b4 {
+            right: 23vw;
+            width: 120px;
+            height: 135px
+        }
+
+        .b5 {
+            right: 10vw;
+            width: 84px;
+            height: 170px
+        }
+
+        .b6 {
+            right: 3vw;
+            width: 64px;
+            height: 112px
+        }
+
+        .house {
+            position: absolute;
+            left: 50%;
+            bottom: 158px;
+            transform: translateX(-50%);
+            width: 170px;
+            height: 105px;
+            border-radius: 13px;
+            background: #e7eef9;
+            z-index: 4;
+            box-shadow: 0 18px 35px rgba(0, 0, 0, .22)
+        }
+
+        .house:before {
+            content: "";
+            position: absolute;
+            left: -13px;
+            right: -13px;
+            top: -48px;
+            height: 58px;
+            background: #e35d5d;
+            clip-path: polygon(50% 0, 100% 100%, 0 100%);
+            border-radius: 12px
+        }
+
+        .door {
+            position: absolute;
+            bottom: 0;
+            left: 72px;
+            width: 32px;
+            height: 58px;
+            background: #8c654b;
+            border-radius: 12px 12px 0 0
+        }
+
+        .window {
+            position: absolute;
+            top: 28px;
+            width: 34px;
+            height: 28px;
+            border-radius: 8px;
+            background: #84d9ff;
+            box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .35)
+        }
+
+        .w1 {
+            left: 27px
+        }
+
+        .w2 {
+            right: 27px
+        }
+
+        .road {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 190px;
+            background: linear-gradient(to top, #283541, #596b74);
+            z-index: 3
+        }
+
+        .road:after {
+            content: "";
+            position: absolute;
+            left: 8%;
+            right: 8%;
+            top: 88px;
+            height: 7px;
+            border-radius: 999px;
+            background: repeating-linear-gradient(to right, rgba(255, 255, 255, .62) 0 46px, transparent 46px 84px)
+        }
+
+        .water {
+            position: absolute;
+            left: -3%;
+            right: -3%;
+            bottom: 0;
+            height: 0%;
+            z-index: 7;
+            background: linear-gradient(to top, rgba(22, 129, 218, .95), rgba(95, 204, 255, .82));
+            box-shadow: inset 0 12px 24px rgba(255, 255, 255, .13);
+            transition: height 1s cubic-bezier(.2, .8, .2, 1)
+        }
+
+        .water:before,
+        .water:after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: -13px;
+            height: 28px;
+            background: radial-gradient(circle at 20px 16px, rgba(255, 255, 255, .35) 0 12px, transparent 13px) repeat-x;
+            background-size: 54px 28px;
+            animation: wave 6s linear infinite
+        }
+
+        .water:after {
+            top: -7px;
+            opacity: .55;
+            animation-duration: 4s
+        }
+
+        @keyframes wave {
+            from {
+                background-position-x: 0
+            }
+
+            to {
+                background-position-x: 540px
+            }
+        }
+
+        .lightning {
+            position: absolute;
+            left: 62vw;
+            top: 19vh;
+            font-size: 70px;
+            opacity: 0;
+            z-index: 6;
+            filter: drop-shadow(0 0 18px #fff);
+            animation: flash 5s infinite
+        }
+
+        .scene.heavy .lightning {
+            opacity: 1
+        }
+
+        @keyframes flash {
+
+            0%,
+            86%,
+            100% {
+                opacity: 0
+            }
+
+            88%,
+            91% {
+                opacity: 1
+            }
+
+            93% {
+                opacity: 0
+            }
+        }
+
+        .panel {
+            position: fixed;
+            z-index: 20;
+            background: var(--glass);
+            border: 1px solid var(--line);
+            backdrop-filter: blur(16px);
+            box-shadow: var(--shadow);
+            border-radius: 22px
+        }
+
+        .title {
+            margin: 0 0 5px;
+            font-size: 1rem;
+            font-weight: 850
+        }
+
+        .sub {
+            margin: 0;
+            color: var(--muted);
+            font-size: .82rem;
+            line-height: 1.45
+        }
+
+        .input-panel {
+            top: 22px;
+            left: 22px;
+            width: 350px;
+            padding: 18px
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 15px
+        }
+
+        .logo {
+            width: 48px;
+            height: 48px;
+            border-radius: 16px;
+            display: grid;
+            place-items: center;
+            background: linear-gradient(135deg, rgba(85, 199, 255, .28), rgba(61, 140, 255, .22));
+            font-size: 24px;
+            border: 1px solid rgba(255, 255, 255, .14)
+        }
+
+        label {
+            display: block;
+            margin: 14px 0 8px;
+            font-size: .9rem;
+            font-weight: 750
+        }
+
+        .input-line {
+            display: flex;
+            grid-template-columns: 1fr 70px;
+            gap: 10px;
+            align-items: center
+        }
+
+        input[type=number] {
+            width: 100%;
+            padding: 12px 13px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, .18);
+            outline: none;
+            background: rgba(255, 255, 255, .12);
+            color: var(--text);
+            font-size: 1rem
+        }
+
+        input[type=range] {
+            width: 100%;
+            accent-color: var(--blue);
+            margin-top: 12px
+        }
+
+        .btnrow {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 14px
+        }
+
+        button {
+            border: 0;
+            border-radius: 14px;
+            padding: 12px 13px;
+            font-weight: 850;
+            cursor: pointer;
+            transition: .18s ease;
+            font-size: .86rem
+        }
+
+        button:hover {
+            transform: translateY(-2px)
+        }
+
+        .primary {
+            background: linear-gradient(135deg, var(--blue), var(--blue2));
+            color: #06111f
+        }
+
+        .ghost {
+            background: rgba(255, 255, 255, .12);
+            color: var(--text);
+            border: 1px solid rgba(255, 255, 255, .14)
+        }
+
+        .result-panel {
+            top: 22px;
+            right: 22px;
+            width: 360px;
+            padding: 18px
+        }
+
+        .big {
+            font-size: 2.1rem;
+            font-weight: 900;
+            letter-spacing: -.5px
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 14px
+        }
+
+        .mini {
+            padding: 12px;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, .1);
+            border: 1px solid rgba(255, 255, 255, .12)
+        }
+
+        .mini span {
+            display: block;
+            color: var(--muted);
+            font-size: .76rem;
+            margin-bottom: 6px
+        }
+
+        .mini strong {
+            font-size: 1.04rem
+        }
+
+        .chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 10px;
+            padding: 10px 12px;
+            border-radius: 999px;
+            font-weight: 850
+        }
+
+        .chip.normal {
+            background: rgba(54, 214, 138, .15);
+            color: var(--green)
+        }
+
+        .chip.waspada {
+            background: rgba(255, 211, 90, .15);
+            color: var(--yellow)
+        }
+
+        .chip.siaga {
+            background: rgba(255, 155, 84, .15);
+            color: var(--orange)
+        }
+
+        .chip.banjir {
+            background: rgba(255, 91, 118, .15);
+            color: var(--red)
+        }
+
+        .pulse {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: currentColor;
+            animation: pulse 1.4s infinite
+        }
+
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 currentColor
+            }
+
+            70% {
+                box-shadow: 0 0 0 12px rgba(255, 255, 255, 0)
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(255, 255, 255, 0)
+            }
+        }
+
+        .bottom {
+            left: 22px;
+            right: 22px;
+            bottom: 18px;
+            height: 43vh;
+            display: grid;
+            grid-template-columns: 1.15fr .85fr;
+            gap: 14px;
+            padding: 14px
+        }
+
+        .box {
+            min-width: 0;
+            background: rgba(255, 255, 255, .08);
+            border: 1px solid rgba(255, 255, 255, .12);
+            border-radius: 18px;
+            padding: 13px;
+            overflow: auto
+        }
+
+        .box h3 {
+            margin: 0 0 8px;
+            font-size: .98rem
+        }
+
+        .box p {
+            margin: 4px 0;
+            color: var(--muted);
+            font-size: .8rem;
+            line-height: 1.45
+        }
+
+        .table-wrap {
+            max-height: 28vh;
+            overflow: auto;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, .13)
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: .78rem;
+            white-space: nowrap
+        }
+
+        th,
+        td {
+            padding: 8px 9px;
+            border-bottom: 1px solid rgba(255, 255, 255, .12);
+            text-align: right
+        }
+
+        th {
+            position: sticky;
+            top: 0;
+            background: rgba(8, 16, 31, .9);
+            z-index: 1;
+            color: #dceaff
+        }
+
+        td:first-child,
+        th:first-child {
+            text-align: center
+        }
+
+        .manual-train {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto auto;
+            gap: 8px;
+            margin: 10px 0
+        }
+
+        .manual-train input {
+            padding: 10px 11px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, .18);
+            background: rgba(255, 255, 255, .12);
+            color: var(--text);
+            outline: none
+        }
+
+        .manual-train button {
+            padding: 10px 12px
+        }
+
+        .danger {
+            background: rgba(255, 91, 118, .16) !important;
+            color: #ffd6dd !important;
+            border: 1px solid rgba(255, 91, 118, .28) !important
+        }
+
+        .delete-row {
+            padding: 6px 9px;
+            border-radius: 10px;
+            background: rgba(255, 91, 118, .16);
+            color: #ffd6dd;
+            border: 1px solid rgba(255, 91, 118, .28);
+            font-size: .72rem
+        }
+
+        .edit-row {
+            padding: 6px 9px;
+            border-radius: 10px;
+            background: rgba(85, 199, 255, .14);
+            color: #d8f2ff;
+            border: 1px solid rgba(85, 199, 255, .35);
+            font-size: .72rem;
+            margin-right: 6px
+        }
+
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin: 10px 0
+        }
+
+        .sum-card {
+            padding: 10px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, .09);
+            border: 1px solid rgba(255, 255, 255, .11);
+            cursor: pointer;
+            transition: .18s ease
+        }
+
+        .sum-card:hover {
+            transform: translateY(-2px);
+            border-color: rgba(85, 199, 255, .46);
+            background: rgba(255, 255, 255, .12)
+        }
+
+        .sum-card span {
+            display: block;
+            color: var(--muted);
+            font-size: .7rem;
+            margin-bottom: 5px
+        }
+
+        .sum-card strong {
+            font-size: .95rem
+        }
+
+        .card-hint {
+            display: block;
+            margin-top: 6px;
+            color: #9edcff;
+            font-size: .68rem
+        }
+
+        .tests {
+            display: grid;
+            gap: 9px
+        }
+
+        .test {
+            border-radius: 15px;
+            background: rgba(255, 255, 255, .09);
+            border: 1px solid rgba(255, 255, 255, .11);
+            padding: 10px;
+            cursor: pointer;
+            transition: .18s ease
+        }
+
+        .test:hover {
+            transform: translateY(-2px);
+            border-color: rgba(85, 199, 255, .46);
+            background: rgba(255, 255, 255, .12)
+        }
+
+        .test-head {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            align-items: center;
+            margin-bottom: 7px
+        }
+
+        .test-title {
+            font-weight: 850;
+            font-size: .86rem
+        }
+
+        .ok {
+            color: var(--green);
+            font-weight: 900
+        }
+
+        .bad {
+            color: var(--red);
+            font-weight: 900
+        }
+
+        .test-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px
+        }
+
+        .test small {
+            display: block;
+            color: #dbe8fb;
+            line-height: 1.45
+        }
+
+        .test small b {
+            color: #fff
+        }
+
+        .toggle {
+            position: fixed;
+            z-index: 30;
+            bottom: calc(43vh + 30px);
+            left: 22px;
+            display: flex;
+            gap: 8px
+        }
+
+        .toggle button {
+            padding: 10px 12px
+        }
+
+        .hiddenBottom .bottom {
+            transform: translateY(calc(100% + 30px));
+            opacity: 0;
+            pointer-events: none
+        }
+
+        .bottom {
+            transition: .35s ease
+        }
+
+        .hiddenBottom .toggle {
+            bottom: 20px
+        }
+
+        .note {
+            position: fixed;
+            z-index: 19;
+            left: 50%;
+            top: 22px;
+            transform: translateX(-50%);
+            padding: 12px 16px;
+            border-radius: 999px;
+            background: rgba(5, 12, 24, .45);
+            border: 1px solid rgba(255, 255, 255, .14);
+            backdrop-filter: blur(12px);
+            font-size: .85rem;
+            color: #dbe8fb;
+            box-shadow: var(--shadow)
+        }
+
+        canvas {
+            width: 100%;
+            height: 210px;
+            display: block;
+            background: rgba(255, 255, 255, .05);
+            border-radius: 14px;
+            margin-top: 8px
+        }
+
+        .formula-modal {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(2, 8, 18, .72);
+            backdrop-filter: blur(7px);
+            z-index: 80
+        }
+
+        .formula-modal.show {
+            display: flex
+        }
+
+        .formula-dialog {
+            width: min(920px, 96vw);
+            max-height: 88vh;
+            overflow: auto;
+            border-radius: 24px;
+            background: linear-gradient(180deg, rgba(10, 21, 38, .96), rgba(12, 26, 44, .96));
+            border: 1px solid rgba(255, 255, 255, .14);
+            box-shadow: var(--shadow)
+        }
+
+        .formula-header {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            align-items: flex-start;
+            padding: 18px 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, .11)
+        }
+
+        .formula-eyebrow {
+            font-size: .78rem;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            color: #9edcff;
+            margin-bottom: 8px
+        }
+
+        .formula-header h3 {
+            margin: 0;
+            font-size: 1.15rem
+        }
+
+        .close-modal {
+            background: rgba(255, 255, 255, .1);
+            color: var(--text);
+            border: 1px solid rgba(255, 255, 255, .14);
+            border-radius: 14px;
+            padding: 10px 12px;
+            font-weight: 800;
+            cursor: pointer
+        }
+
+        .formula-body {
+            padding: 20px
+        }
+
+        .formula-body p,
+        .formula-body li {
+            color: #dbe8fb;
+            line-height: 1.7
+        }
+
+        .formula-body ul {
+            margin: 10px 0 0 18px;
+            padding: 0
+        }
+
+        .math-display {
+            margin: 12px 0;
+            padding: 14px 16px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, .06);
+            border: 1px solid rgba(255, 255, 255, .12);
+            font-size: 1.04rem;
+            line-height: 1.7;
+            overflow: auto
+        }
+
+        .math-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px
+        }
+
+        .formula-note {
+            margin-top: 10px;
+            padding: 12px 14px;
+            border-radius: 14px;
+            background: rgba(85, 199, 255, .08);
+            border: 1px solid rgba(85, 199, 255, .18);
+            color: #d9efff
+        }
+
+        .formula-body h4 {
+            margin: 18px 0 8px;
+            font-size: 1rem;
+            color: #fff
+        }
+
+        .eq {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            font-size: 1.18rem;
+            color: #f6f9ff
+        }
+
+        .eq.center {
+            justify-content: center
+        }
+
+        .frac {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            vertical-align: middle;
+            line-height: 1.2;
+            margin: 0 4px
+        }
+
+        .frac .num {
+            display: block;
+            padding: 0 8px 5px;
+            border-bottom: 2px solid currentColor;
+            text-align: center
+        }
+
+        .frac .den {
+            display: block;
+            padding: 5px 8px 0;
+            text-align: center
+        }
+
+        .sigma {
+            font-size: 1.45em;
+            font-family: Georgia, serif;
+            line-height: 0
+        }
+
+        .paren {
+            white-space: nowrap
+        }
+
+        .sqrt {
+            display: inline-block;
+            border-top: 2px solid currentColor;
+            padding: 3px 4px 0 10px;
+            position: relative
+        }
+
+        .sqrt:before {
+            content: '√';
+            position: absolute;
+            left: -8px;
+            top: -2px
+        }
+
+        .math-display.large {
+            font-size: 1.28rem
+        }
+
+        .math-display .label-eq {
+            color: #9edcff;
+            font-weight: 800;
+            margin-right: 6px
+        }
+
+        .substitution {
+            font-size: 1.02rem
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 14px
+        }
+
+        .formula-close-bottom {
+            background: linear-gradient(135deg, var(--blue), var(--blue2));
+            color: #06111f;
+            border: 0;
+            border-radius: 14px;
+            padding: 11px 16px;
+            font-weight: 900;
+            cursor: pointer
+        }
+
+        .edit-modal .formula-dialog {
+            width: min(560px, 96vw)
+        }
+
+        .edit-form {
+            display: grid;
+            gap: 12px
+        }
+
+        .edit-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px
+        }
+
+        .edit-field label {
+            display: block;
+            margin: 0 0 6px;
+            font-size: .84rem;
+            font-weight: 750;
+            color: #dbe8fb
+        }
+
+        .edit-field input {
+            width: 100%;
+            padding: 11px 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, .2);
+            background: rgba(255, 255, 255, .1);
+            color: var(--text);
+            outline: none
+        }
+
+        .edit-field input:focus {
+            border-color: rgba(85, 199, 255, .7);
+            box-shadow: 0 0 0 2px rgba(85, 199, 255, .18)
+        }
+
+        .edit-error {
+            display: none;
+            margin-top: 2px;
+            color: #ffd6dd;
+            background: rgba(255, 91, 118, .14);
+            border: 1px solid rgba(255, 91, 118, .3);
+            border-radius: 10px;
+            padding: 8px 10px;
+            font-size: .82rem
+        }
+
+        .edit-error.show {
+            display: block
+        }
+
+        .edit-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px
+        }
+
+        @media(max-width:700px) {
+            .math-grid {
+                grid-template-columns: 1fr
+            }
+
+            .formula-header {
+                flex-direction: column
+            }
+
+            .close-modal {
+                width: 100%
+            }
+        }
+
+        @media(max-width:760px) {
+            .overlay {
+                padding: 6px !important
+            }
+
+            .panel {
+                border-radius: 16px
+            }
+
+            .input-panel,
+            .result-panel,
+            .note,
+            .bottom {
+                margin: 10px !important
+            }
+
+            .input-panel,
+            .result-panel {
+                padding: 14px
+            }
+
+            .note {
+                font-size: .78rem;
+                line-height: 1.35
+            }
+
+            .big {
+                font-size: 1.7rem
+            }
+
+            .cards,
+            .summary,
+            .test-grid {
+                grid-template-columns: 1fr !important
+            }
+
+            .test-head {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 6px
+            }
+
+            .manual-train {
+                grid-template-columns: 1fr
+            }
+
+            .manual-train input,
+            .manual-train button,
+            .btnrow button {
+                width: 100%
+            }
+
+            .btnrow {
+                grid-template-columns: 1fr !important;
+                max-width: none !important
+            }
+
+            .table-wrap {
+                max-height: 46vh
+            }
+
+            table {
+                font-size: .72rem
+            }
+
+            th,
+            td {
+                padding: 7px 8px
+            }
+
+            .edit-row,
+            .delete-row {
+                display: block;
+                width: 100%;
+                margin: 0
+            }
+
+            .delete-row {
+                margin-top: 6px
+            }
+
+            canvas {
+                height: 180px
+            }
+
+            .formula-modal {
+                padding: 8px
+            }
+
+            .formula-dialog {
+                width: 100%;
+                max-height: 94vh;
+                border-radius: 16px
+            }
+
+            .formula-header {
+                padding: 14px 14px
+            }
+
+            .formula-body {
+                padding: 14px
+            }
+
+            .formula-header h3 {
+                font-size: 1rem
+            }
+
+            .math-display {
+                padding: 12px;
+                font-size: .95rem
+            }
+
+            .math-display.large,
+            .eq {
+                font-size: 1rem
+            }
+
+            .edit-grid,
+            .edit-actions {
+                grid-template-columns: 1fr
+            }
+        }
+
+        @media(max-width:420px) {
+
+            .input-panel,
+            .result-panel,
+            .note,
+            .bottom {
+                margin: 8px !important
+            }
+
+            .title {
+                font-size: .94rem
+            }
+
+            .sub,
+            .box p {
+                font-size: .76rem
+            }
+
+            .chip {
+                width: 100%;
+                justify-content: center
+            }
+
+            .formula-eyebrow {
+                font-size: .68rem
+            }
+        }
+
+        @media(max-width:1050px) {
+            body {
+                overflow: auto
+            }
+
+            .input-panel,
+            .result-panel,
+            .note,
+            .bottom,
+            .toggle {
+                position: relative;
+                top: auto;
+                left: auto;
+                right: auto;
+                bottom: auto;
+                margin: 14px;
+                width: auto
+            }
+
+            .overlay {
+                position: relative;
+                z-index: 30;
+                padding: 10px
+            }
+
+            .bottom {
+                height: auto;
+                display: block
+            }
+
+            .box {
+                margin-bottom: 12px
+            }
+
+            .toggle {
+                display: none
+            }
+
+            .note {
+                transform: none
+            }
+
+            .cards,
+            .summary {
+                grid-template-columns: 1fr 1fr
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="scene" class="scene clear">
+        <div class="sun"></div>
+        <div class="cloud c1"></div>
+        <div class="cloud c2"></div>
+        <div class="cloud c3"></div>
+        <div id="rainLayer" class="rain-layer"></div>
+        <div class="lightning"></div>
+        <div class="mountains"></div>
+        <div class="city">
+            <div class="building b1"></div>
+            <div class="building b2"></div>
+            <div class="building b3"></div>
+            <div class="building b4"></div>
+            <div class="building b5"></div>
+            <div class="building b6"></div>
+        </div>
+        <div class="house">
+            <div class="window w1"></div>
+            <div class="window w2"></div>
+            <div class="door"></div>
+        </div>
+        <div class="road"></div>
+        <div class="water" id="water"></div>
+    </div>
+
+    <div class="overlay">
+        <div class="note" id="noteText">Data simulasi akademik • model dihitung dari dataset seperti olah Excel</div>
+        <section class="panel input-panel">
+            <!-- <div class="brand">
+                <div class="logo">🌧️</div>
+                <div>
+                    <h1 class="title">FloodVision Regression</h1>
+                    <p class="sub">Prediksi potensi banjir berdasarkan curah hujan dan tinggi genangan.</p>
+                </div>
+            </div> -->
+            <label for="rainInput">Input simulasi curah hujan baru (mm)</label>
+            <div class="input-line"><input id="rainInput" type="number" value="85" min="0" max="180" step="1"></div>
+            <input id="rainRange" type="range" value="85" min="0" max="180" step="1">
+            <!-- <div class="btnrow"><button class="ghost" id="clearBtn">Input 0 mm</button><button class="ghost"
+                    id="resetBtn">Reset Data</button></div> -->
+            <p class="sub" style="margin-top:12px">Atur curah hujan saat ini untuk memprediksi tinggi genangan air (cm).
+                Model belajar dari tabel data
+                latih di bawah.</p>
+        </section>
+
+        <section class="panel result-panel">
+            <h2 class="title">Hasil Simulasi</h2>
+            <p class="sub" id="formulaText">Ŷ = b0 + b1X</p>
+            <div class="big" id="predictedWater">42,5 cm</div>
+            <div id="statusChip" class="chip siaga"><span class="pulse"></span><span id="statusLabel">Status:
+                    Siaga</span></div>
+            <div class="cards">
+                <div class="mini"><span>Curah Hujan</span><strong id="rainOut">85 mm</strong></div>
+                <div class="mini"><span>Cuaca Sekarang</span><strong id="weatherOut">Hujan deras</strong></div>
+                <div class="mini"><span>Persamaan</span><strong id="equationOut">Ŷ = 0 + 0,5X</strong></div>
+                <div class="mini"><span>R²</span><strong id="r2Out">99,42%</strong></div>
+            </div>
+            <p class="sub" style="margin-top:12px" id="interpretOut">Semakin tinggi curah hujan, tinggi genangan
+                cenderung meningkat.</p>
+        </section>
+
+        <div class="toggle"><button class="primary" id="togglePanel">Tampilkan/Sembunyikan Data & Uji</button></div>
+        <section class="panel bottom" id="bottomPanel">
+            <div class="box">
+                <h3>Data & Perhitungan Excel</h3>
+                <p>Ini adalah <b>data latih</b>. Model regresi “belajar” dari pasangan X dan Y di tabel ini. Kamu bisa
+                    edit, tambah, atau hapus data untuk melihat model berubah.</p>
+                <div class="manual-train">
+                    <input id="trainX" type="number" placeholder="X hujan mm" step="1">
+                    <input id="trainY" type="number" placeholder="Y genangan cm" step="1">
+                    <button class="primary" id="addRowBtn">Tambah</button>
+                    <button class="danger" id="clearDataBtn">Kosongkan</button>
+                </div>
+                <div class="btnrow" style="grid-template-columns:1fr 1fr;max-width:330px;margin:8px 0"><button
+                        class="primary" id="recalcBtn">Latih / Hitung Ulang</button><button class="ghost"
+                        id="addNoiseBtn">Variasi Data</button></div>
+                <p class="sub">Klik kartu ringkasan untuk melihat rumus dan substitusi angka.</p>
+                <div class="summary" id="summaryGrid"></div>
+                <div class="table-wrap">
+                    <table id="calcTable"></table>
+                </div>
+            </div>
+            <div class="box">
+                <h3>Grafik Regresi & Langkah Pengujian</h3>
+                <canvas id="chart" width="620" height="210"></canvas>
+                <p class="sub">Klik tiap kotak uji untuk melihat rumus, hipotesis, dan langkah pengujiannya.</p>
+                <div class="tests" id="tests"></div>
+            </div>
+        </section>
+    </div>
+    <div class="formula-modal" id="formulaModal">
+        <div class="formula-dialog">
+            <div class="formula-header">
+                <div>
+                    <div class="formula-eyebrow">Rumus & Penjelasan</div>
+                    <h3 id="formulaTitle">Detail Rumus</h3>
+                </div>
+            </div>
+            <div class="formula-body" id="formulaBody"></div>
+        </div>
+    </div>
+    <div class="formula-modal edit-modal" id="editModal">
+        <div class="formula-dialog">
+            <div class="formula-header">
+                <div>
+                    <div class="formula-eyebrow">Edit Data Latih</div>
+                    <h3 id="editModalTitle">Ubah Nilai X dan Y</h3>
+                </div>
+                <button class="close-modal" id="closeEditModalBtn" type="button">Tutup</button>
+            </div>
+            <div class="formula-body">
+                <form id="editForm" class="edit-form">
+                    <div class="edit-grid">
+                        <div class="edit-field">
+                            <label for="editXInput">X (curah hujan mm)</label>
+                            <input id="editXInput" type="text" inputmode="decimal" autocomplete="off">
+                        </div>
+                        <div class="edit-field">
+                            <label for="editYInput">Y (genangan cm)</label>
+                            <input id="editYInput" type="text" inputmode="decimal" autocomplete="off">
+                        </div>
+                    </div>
+                    <small class="sub">Boleh pakai format angka `10`, `10.5`, atau `10,5`.</small>
+                    <div class="edit-error" id="editErrorText"></div>
+                    <div class="edit-actions">
+                        <button class="ghost" id="cancelEditBtn" type="button">Batal</button>
+                        <button class="primary" id="saveEditBtn" type="submit">Simpan Perubahan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const defaultData = [{ x: 10, y: 4 }, { x: 10, y: 6 }, { x: 20, y: 9 }, { x: 20, y: 11 }, { x: 35, y: 16 }, { x: 35, y: 19 }, { x: 50, y: 23 }, { x: 50, y: 27 }, { x: 65, y: 31 }, { x: 65, y: 34 }, { x: 80, y: 38 }, { x: 80, y: 42 }, { x: 100, y: 48 }, { x: 100, y: 52 }, { x: 120, y: 58 }, { x: 120, y: 62 }, { x: 140, y: 69 }, { x: 140, y: 71 }];
+        let data = JSON.parse(JSON.stringify(defaultData));
+        let lastModel = null;
+        let editingRowIndex = -1;
+        const crit = { t16: 2.120, f116: 4.494, chi2_2: 5.991, flof79: 3.293 };
+        const $ = id => document.getElementById(id);
+        const fmt = (n, d = 3) => Number.isFinite(n) ? n.toLocaleString('id-ID', { maximumFractionDigits: d, minimumFractionDigits: d }) : '-';
+        const fmt0 = n => Number.isFinite(n) ? Math.round(n).toLocaleString('id-ID') : '-';
+        const abs = Math.abs;
+        const parseFlexibleNumber = (value) => {
+            const raw = String(value ?? '').trim().replace(/\s+/g, '');
+            if (!raw) return NaN;
+            const comma = raw.lastIndexOf(',');
+            const dot = raw.lastIndexOf('.');
+            let normalized = raw;
+            if (comma > -1 && dot > -1) {
+                normalized = comma > dot ? raw.replace(/\./g, '').replace(',', '.') : raw.replace(/,/g, '');
+            } else if (comma > -1) {
+                normalized = raw.replace(/\./g, '').replace(',', '.');
+            } else {
+                normalized = raw.replace(/,/g, '');
+            }
+            const n = Number(normalized);
+            return Number.isFinite(n) ? n : NaN;
+        };
+        function openEditModal(rowIndex) {
+            if (!Number.isInteger(rowIndex) || rowIndex < 0 || rowIndex >= data.length) return;
+            const modal = $('editModal');
+            const xInput = $('editXInput');
+            const yInput = $('editYInput');
+            const err = $('editErrorText');
+            if (!modal || !xInput || !yInput || !err) return;
+            editingRowIndex = rowIndex;
+            xInput.value = String(data[rowIndex].x);
+            yInput.value = String(data[rowIndex].y);
+            err.textContent = '';
+            err.classList.remove('show');
+            modal.classList.add('show');
+            setTimeout(() => xInput.focus(), 0);
+        }
+        function closeEditModal() {
+            const modal = $('editModal');
+            const err = $('editErrorText');
+            if (modal) modal.classList.remove('show');
+            if (err) {
+                err.textContent = '';
+                err.classList.remove('show');
+            }
+            editingRowIndex = -1;
+        }
+        function saveEditModal() {
+            const xInput = $('editXInput');
+            const yInput = $('editYInput');
+            const err = $('editErrorText');
+            if (!xInput || !yInput || !err) return;
+            const x = parseFlexibleNumber(xInput.value);
+            const y = parseFlexibleNumber(yInput.value);
+            if (!Number.isFinite(x) || !Number.isFinite(y)) {
+                err.textContent = 'Nilai tidak valid. Isi X dan Y dengan angka, misal 10, 10.5, atau 10,5.';
+                err.classList.add('show');
+                return;
+            }
+            if (editingRowIndex < 0 || editingRowIndex >= data.length) {
+                closeEditModal();
+                return;
+            }
+            data[editingRowIndex] = { x, y };
+            closeEditModal();
+            recalc();
+        }
+        const sum = a => a.reduce((p, c) => p + c, 0), mean = a => sum(a) / a.length;
+        function regressionBasic(rows) { const n = rows.length, sx = sum(rows.map(d => d.x)), sy = sum(rows.map(d => d.y)), sx2 = sum(rows.map(d => d.x * d.x)), sxy = sum(rows.map(d => d.x * d.y)); const b1 = (n * sxy - sx * sy) / (n * sx2 - sx * sx), b0 = (sy - b1 * sx) / n; const ybar = sy / n, yhat = rows.map(d => b0 + b1 * d.x); const SSR = sum(yhat.map(v => (v - ybar) ** 2)), SSE = sum(rows.map((d, i) => (d.y - yhat[i]) ** 2)); const F = (SSR) / (SSE / (n - 2)); return { b0, b1, F, t: Math.sign(b1) * Math.sqrt(F) } }
+        function regression(rows) { const n = rows.length, X = rows.map(d => +d.x), Y = rows.map(d => +d.y); const sx = sum(X), sy = sum(Y), sx2 = sum(X.map(v => v * v)), sy2 = sum(Y.map(v => v * v)), sxy = sum(rows.map(d => d.x * d.y)); const b1 = (n * sxy - sx * sy) / (n * sx2 - sx * sx), b0 = (sy - b1 * sx) / n, ybar = mean(Y); const enriched = rows.map((d, i) => { const yhat = b0 + b1 * d.x, e = d.y - yhat; return { ...d, i: i + 1, x2: d.x * d.x, y2: d.y * d.y, xy: d.x * d.y, yhat, e, e2: e * e, abse: Math.abs(e) } }); const SSR = sum(enriched.map(d => (d.yhat - ybar) ** 2)), SSE = sum(enriched.map(d => d.e2)), SST = SSR + SSE; const RKreg = SSR / 1, RKres = SSE / (n - 2), F = RKreg / RKres; const r = (n * sxy - sx * sy) / Math.sqrt((n * sx2 - sx * sx) * (n * sy2 - sy * sy)), R2 = SSR / SST, t = r * Math.sqrt(n - 2) / Math.sqrt(1 - r * r); const m2 = mean(enriched.map(d => d.e ** 2)), m3 = mean(enriched.map(d => d.e ** 3)), m4 = mean(enriched.map(d => d.e ** 4)); const skew = m3 / Math.pow(m2, 1.5), kurt = m4 / (m2 * m2), JB = n / 6 * (skew * skew + Math.pow(kurt - 3, 2) / 4); const groups = {}; rows.forEach(d => { groups[d.x] ??= []; groups[d.x].push(d.y) }); const uniq = Object.keys(groups).length; let SSEpe = 0; Object.values(groups).forEach(vals => { const m = mean(vals); SSEpe += sum(vals.map(v => (v - m) ** 2)) }); const dfpe = n - uniq, dflof = uniq - 2, SSElof = SSE - SSEpe, Flof = (SSElof / dflof) / (SSEpe / dfpe); const glejser = regressionBasic(enriched.map(d => ({ x: d.x, y: d.abse }))); return { n, sx, sy, sx2, sy2, sxy, b0, b1, enriched, SSR, SSE, SST, RKreg, RKres, F, t, r, R2, JB, skew, kurt, Flof, glejser, SSEpe, SSElof, dfpe, dflof, uniq } }
+        function getStatus(cm) { if (cm <= 0) return { key: 'normal', label: 'Cerah', weather: 'Cerah', text: 'Tidak hujan. Jalan kering, genangan tidak terbentuk, dan visual menjadi cerah.' }; if (cm < 20) return { key: 'normal', label: 'Normal', weather: 'Hujan ringan', text: 'Genangan rendah dan kondisi masih relatif aman.' }; if (cm < 40) return { key: 'waspada', label: 'Waspada', weather: 'Hujan sedang', text: 'Genangan mulai terlihat di beberapa titik rendah.' }; if (cm < 60) return { key: 'siaga', label: 'Siaga', weather: 'Hujan deras', text: 'Genangan cukup tinggi. Jalan mulai tergenang dan risiko banjir meningkat.' }; return { key: 'banjir', label: 'Banjir', weather: 'Hujan ekstrem', text: 'Genangan tinggi. Kawasan berada pada status banjir.' } }
+        function createRain(count) { const layer = $('rainLayer'); layer.innerHTML = ''; for (let i = 0; i < count; i++) { const d = document.createElement('span'); d.className = 'drop'; d.style.left = Math.random() * 100 + '%'; d.style.top = (Math.random() * -140) + 'px'; d.style.height = (14 + Math.random() * 25) + 'px'; d.style.animationDuration = (.45 + Math.random() * .55) + 's'; d.style.animationDelay = (Math.random() * 1.6) + 's'; layer.appendChild(d) } }
+        function updateVisual(m) { const rain = Math.max(0, +$('rainInput').value || 0); $('rainRange').value = rain; let pred = Math.max(0, m.b0 + m.b1 * rain); const s = getStatus(pred); $('rainOut').textContent = `${fmt0(rain)} mm`; $('predictedWater').textContent = `${fmt(pred, 1)} cm`; $('weatherOut').textContent = s.weather; $('statusLabel').textContent = `Status: ${s.label}`; $('equationOut').textContent = `Ŷ = ${fmt(m.b0, 2)} + ${fmt(m.b1, 3)}X`; $('formulaText').textContent = `Model: Ŷ = ${fmt(m.b0, 3)} + ${fmt(m.b1, 3)}X`; $('r2Out').textContent = `${fmt(m.R2 * 100, 2)}%`; $('interpretOut').innerHTML = `Model membaca input <b>${fmt0(rain)} mm</b> dan menghasilkan prediksi <b>${fmt(pred, 1)} cm</b>. ${s.text} Berdasarkan data latih, setiap kenaikan 1 mm curah hujan ${m.b1 >= 0 ? 'menaikkan' : 'menurunkan'} prediksi genangan sekitar <b>${fmt(Math.abs(m.b1), 3)} cm</b>.`; $('statusChip').className = `chip ${s.key}`; let sceneMode = pred <= 0 ? 'clear' : (pred >= 60 ? 'heavy' : 'rainy'); $('scene').className = 'scene ' + sceneMode; $('water').style.height = (pred <= 0 ? 0 : Math.min(78, 7 + pred * .82)) + '%'; createRain(rain <= 0 ? 0 : Math.round(12 + rain / 180 * 160)); $('noteText').textContent = pred <= 0 ? 'Cerah • prediksi genangan 0 cm' : `${s.weather} • prediksi genangan ${fmt(pred, 1)} cm • ${s.label}`; drawChart(m, rain, pred) }
+        function renderTable(m) {
+            const table = $('calcTable');
+            const rows = Array.isArray(m.enriched) ? m.enriched : [];
+            table.innerHTML = '<thead><tr><th>No</th><th>X Curah Hujan</th><th>Y Genangan</th><th>X²</th><th>Y²</th><th>XY</th><th>Ŷ</th><th>e=Y-Ŷ</th><th>e²</th><th>|e|</th><th>Aksi</th></tr></thead><tbody></tbody>';
+            const tb = table.querySelector('tbody');
+            rows.forEach((d, i) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${i + 1}</td><td>${fmt(d.x, 0)}</td><td>${fmt(d.y, 0)}</td><td>${fmt(d.x2, 0)}</td><td>${fmt(d.y2, 0)}</td><td>${fmt(d.xy, 0)}</td><td>${fmt(d.yhat, 2)}</td><td>${fmt(d.e, 2)}</td><td>${fmt(d.e2, 2)}</td><td>${fmt(d.abse, 2)}</td><td><button class="edit-row" data-row="${i}">Edit</button><button class="delete-row" data-row="${i}">Hapus</button></td>`;
+                tb.appendChild(tr);
+            });
+            const tr = document.createElement('tr');
+            tr.style.fontWeight = '900';
+            tr.innerHTML = `<td>Σ</td><td>${fmt(m.sx, 0)}</td><td>${fmt(m.sy, 0)}</td><td>${fmt(m.sx2, 0)}</td><td>${fmt(m.sy2, 0)}</td><td>${fmt(m.sxy, 0)}</td><td colspan="2">SSE</td><td>${fmt(m.SSE, 2)}</td><td>${fmt(sum(rows.map(d => d.abse)), 2)}</td><td>-</td>`;
+            tb.appendChild(tr);
+
+            document.querySelectorAll('.edit-row').forEach(btn => btn.addEventListener('click', () => {
+                const row = +btn.dataset.row;
+                openEditModal(row);
+            }));
+
+            document.querySelectorAll('.delete-row').forEach(btn => btn.addEventListener('click', () => {
+                if (data.length > 4) {
+                    data.splice(+btn.dataset.row, 1);
+                    recalc();
+                } else {
+                    alert('Minimal data latih 4 baris agar regresi dan uji tetap bisa dihitung.');
+                }
+            }));
+        }
+        function renderSummary(m) { const cards = [['n', fmt(m.n, 0), 'n'], ['b0 / Konstanta', fmt(m.b0, 3), 'b0'], ['b1 / Koefisien', fmt(m.b1, 3), 'b1'], ['r', fmt(m.r, 3), 'r'], ['R²', fmt(m.R2, 3), 'R2'], ['Fhitung', fmt(m.F, 3), 'Fhitung'], ['thitung', fmt(m.t, 3), 'thitung'], ['JB', fmt(m.JB, 3), 'JB']]; $('summaryGrid').innerHTML = cards.map(([a, b, key]) => `<div class="sum-card" data-formula="${key}"><span>${a}</span><strong>${b}</strong><small class="card-hint">Klik untuk lihat rumus</small></div>`).join('') }
+        function verdict(ok) { return ok ? '<span class="ok">Lulus / H0 diterima</span>' : '<span class="bad">Tidak lulus / H0 ditolak</span>' }
+        function renderTests(m) {
+            const normalOK = m.JB < crit.chi2_2, fitOK = m.F > crit.f116, tOK = Math.abs(m.t) > crit.t16; $('tests').innerHTML = `
+      <div class="test" data-formula="uji-normalitas"><div class="test-head"><div class="test-title">1. Uji Normalitas Residual</div>${verdict(normalOK)}</div><div class="test-grid"><small><b>H0:</b> residual berdistribusi normal.</small><small><b>H1:</b> residual tidak normal.</small><small><b>α:</b> 0,05</small><small><b>Daerah kritis:</b> JB &gt; 5,991</small><small><b>Statistik:</b> JB = ${fmt(m.JB, 3)}</small><small><b>Kesimpulan:</b> ${normalOK ? 'residual normal.' : 'residual tidak normal.'}</small></div></div>
+      <div class="test" data-formula="uji-f"><div class="test-head"><div class="test-title">2. Uji F / Kelayakan Model</div>${fitOK ? '<span class="ok">Model fit</span>' : '<span class="bad">Model tidak fit</span>'}</div><div class="test-grid"><small><b>H0:</b> b = 0, model tidak dapat memprediksi Y.</small><small><b>H1:</b> b ≠ 0, model dapat memprediksi Y.</small><small><b>α:</b> 0,05</small><small><b>F-tabel:</b> F(0,05; 1; ${fmt(m.n - 2, 0)}) = ${fmt(crit.f116, 3)}</small><small><b>Daerah penolakan:</b> Fhitung &gt; F-tabel</small><small><b>Statistik:</b> Fhitung = ${fmt(m.F, 3)}</small><small><b>Kesimpulan:</b> ${fitOK ? 'model regresi layak digunakan.' : 'model belum layak digunakan.'}</small></div></div>
+      <div class="test" data-formula="uji-t"><div class="test-head"><div class="test-title">3. Uji t / Uji Parsial</div>${tOK ? '<span class="ok">Signifikan</span>' : '<span class="bad">Tidak signifikan</span>'}</div><div class="test-grid"><small><b>H0:</b> ρ = 0, curah hujan tidak berpengaruh.</small><small><b>H1:</b> ρ ≠ 0, curah hujan berpengaruh.</small><small><b>α:</b> 0,05</small><small><b>t-tabel:</b> t(0,025; ${fmt(m.n - 2, 0)}) = ±${fmt(crit.t16, 3)}</small><small><b>Daerah kritis:</b> t &lt; -t-tabel atau t &gt; t-tabel</small><small><b>Statistik:</b> thitung = ${fmt(m.t, 3)}</small><small><b>Kesimpulan:</b> ${tOK ? 'curah hujan berpengaruh signifikan terhadap tinggi genangan.' : 'curah hujan tidak berpengaruh signifikan.'}</small></div></div>
+      <div class="test" data-formula="uji-r2"><div class="test-head"><div class="test-title">4. Koefisien Determinasi</div><span class="ok">R² = ${fmt(m.R2 * 100, 2)}%</span></div><small><b>Interpretasi:</b> ${fmt(m.R2 * 100, 2)}% variasi tinggi genangan dapat dijelaskan oleh curah hujan. Sisanya ${fmt((1 - m.R2) * 100, 2)}% dijelaskan faktor lain seperti drainase, kemiringan tanah, kapasitas sungai, dan kondisi permukaan.</small></div>`
+        }
+
+        function openFormulaModal(key) {
+            if (!lastModel) return; const m = lastModel; const titleEl = $('formulaTitle'), bodyEl = $('formulaBody');
+            const frac = (num, den) => `<span class="frac"><span class="num">${num}</span><span class="den">${den}</span></span>`;
+            const math = (s, extra = '') => `<div class="math-display ${extra}">${s}</div>`;
+            const eq = (s) => math(`<div class="eq">${s}</div>`, 'large');
+            const twoCol = (a, b) => `<div class="math-grid"><div>${a}</div><div>${b}</div></div>`;
+            const sigma = '<span class="sigma">Σ</span>';
+            const sqrt = (s) => `<span class="sqrt">${s}</span>`;
+            const closeBottom = '<div class="modal-actions"><button class="formula-close-bottom" type="button" onclick="closeFormulaModal()">Tutup</button></div>';
+            const formulaB1 = `b<sub>1</sub> = ${frac(`n ${sigma}X<sub>i</sub>Y<sub>i</sub> − (${sigma}X<sub>i</sub>)(${sigma}Y<sub>i</sub>)`, `n ${sigma}X<sub>i</sub><sup>2</sup> − (${sigma}X<sub>i</sub>)<sup>2</sup>`)}`;
+            const formulaB0 = `b<sub>0</sub> = ${frac('1', 'n')}(${sigma}Y<sub>i</sub> − b<sub>1</sub>${sigma}X<sub>i</sub>)`;
+            const formulaYhat = `Ŷ = b<sub>0</sub> + b<sub>1</sub>X`;
+            const formulaR = `r = ${frac(`n${sigma}XY − ${sigma}X ${sigma}Y`, `${sqrt(`(n${sigma}X<sup>2</sup> − (${sigma}X)<sup>2</sup>)(n${sigma}Y<sup>2</sup> − (${sigma}Y)<sup>2</sup>)`)}`)}`;
+            const formulaT = `t<sub>hitung</sub> = t<sub>0</sub> = ${frac(`r√(n − 2)`, `√(1 − r<sup>2</sup>)`)}`;
+            const formulaF = `F<sub>reg</sub> = ${frac('RK<sub>reg</sub>', 'RK<sub>res</sub>')}`;
+            const formulaR2 = `R<sup>2</sup> = ${frac(`${sigma}(Y<sub>i</sub> − Ȳ)<sup>2</sup> − ${sigma}(Y<sub>i</sub> − Ŷ<sub>i</sub>)<sup>2</sup>`, `${sigma}(Y<sub>i</sub> − Ȳ)<sup>2</sup>`)}`;
+            const sections = {
+                n: { title: 'Ukuran Sampel (n)', body: `<p><b>n</b> adalah jumlah pasangan data <i>(X<sub>i</sub>, Y<sub>i</sub>)</i> yang dipakai dalam perhitungan regresi.</p>${eq(`n = ${fmt(m.n, 0)}`)}<div class="formula-note">n digunakan pada rumus b<sub>1</sub>, b<sub>0</sub>, r, uji F, dan uji t.</div>${closeBottom}` },
+                b1: { title: 'Rumus Koefisien Regresi b₁', body: `<p>Sesuai rumus penduga pada PDF:</p>${eq(formulaB1)}<h4>Substitusi angka</h4>${eq(`b<sub>1</sub> = ${frac(`(${fmt(m.n, 0)} × ${fmt(m.sxy, 0)}) − (${fmt(m.sx, 0)} × ${fmt(m.sy, 0)})`, `(${fmt(m.n, 0)} × ${fmt(m.sx2, 0)}) − (${fmt(m.sx, 0)})<sup>2</sup>`)} = ${fmt(m.b1, 3)}`)}<div class="formula-note">Interpretasi: setiap kenaikan 1 mm curah hujan ${m.b1 >= 0 ? 'menaikkan' : 'menurunkan'} prediksi tinggi genangan sekitar <b>${fmt(abs(m.b1), 3)} cm</b>.</div>${closeBottom}` },
+                b0: { title: 'Rumus Konstanta b₀', body: `<p>Sesuai rumus penduga pada PDF:</p>${eq(formulaB0)}<h4>Substitusi angka</h4>${eq(`b<sub>0</sub> = ${frac('1', fmt(m.n, 0))}(${fmt(m.sy, 0)} − ${fmt(m.b1, 3)} × ${fmt(m.sx, 0)}) = ${fmt(m.b0, 3)}`)}${eq(formulaYhat + ` = ${fmt(m.b0, 3)} + ${fmt(m.b1, 3)}X`)}${closeBottom}` },
+                r: { title: 'Rumus Koefisien Korelasi (r)', body: `<p>Sesuai rumus uji parsial pada PDF, nilai r dihitung sebagai berikut:</p>${eq(formulaR)}<h4>Substitusi angka</h4>${eq(`r = ${frac(`(${fmt(m.n, 0)} × ${fmt(m.sxy, 0)}) − (${fmt(m.sx, 0)} × ${fmt(m.sy, 0)})`, `${sqrt(`((${fmt(m.n, 0)} × ${fmt(m.sx2, 0)}) − (${fmt(m.sx, 0)})<sup>2</sup>) ((${fmt(m.n, 0)} × ${fmt(m.sy2, 0)}) − (${fmt(m.sy, 0)})<sup>2</sup>)`)}`)} = ${fmt(m.r, 3)}`)}<div class="formula-note">Nilai r mendekati 1 berarti hubungan linear positif sangat kuat.</div>${closeBottom}` },
+                R2: { title: 'Rumus Koefisien Determinasi (R²)', body: `<p>Sesuai bagian koefisien determinasi pada PDF:</p>${eq(formulaR2)}<h4>Substitusi angka</h4>${eq(`R<sup>2</sup> = ${frac(`${fmt(m.SST, 3)} − ${fmt(m.SSE, 3)}`, `${fmt(m.SST, 3)}`)} = ${fmt(m.R2, 3)} = ${fmt(m.R2 * 100, 2)}%`)}<div class="formula-note">Artinya, ${fmt(m.R2 * 100, 2)}% variasi tinggi genangan dapat dijelaskan oleh curah hujan.</div>${closeBottom}` },
+                Fhitung: { title: 'Rumus Uji F / Uji Nyata Regresi', body: `<p>Sesuai langkah uji F pada PDF:</p>${twoCol(eq(`JK<sub>reg</sub> = ${sigma}(Ŷ − Ȳ)<sup>2</sup>`), eq(`JK<sub>res</sub> = ${sigma}(Y<sub>i</sub> − Ŷ)<sup>2</sup>`))}${twoCol(eq(`db<sub>reg</sub> = 1`), eq(`db<sub>res</sub> = n − 2 = ${fmt(m.n - 2, 0)}`))}${twoCol(eq(`RK<sub>reg</sub> = ${frac('JK<sub>reg</sub>', 'db<sub>reg</sub>')}`), eq(`RK<sub>res</sub> = ${frac('JK<sub>res</sub>', 'db<sub>res</sub>')}`))}${eq(formulaF)}<h4>Substitusi angka</h4>${eq(`F<sub>hitung</sub> = ${frac(fmt(m.RKreg, 3), fmt(m.RKres, 3))} = ${fmt(m.F, 3)}`)}${eq(`F<sub>tabel</sub> = F<sub>α;(db<sub>reg</sub>,db<sub>res</sub>)</sub> = F<sub>0,05;(1,${fmt(m.n - 2, 0)})</sub> = ${fmt(crit.f116, 3)}`)}<div class="formula-note">Kriteria PDF: H<sub>0</sub> ditolak jika F<sub>hitung</sub> > F<sub>tabel</sub>.</div>${closeBottom}` },
+                thitung: { title: 'Rumus Uji t / Uji Parsial', body: `<p>Sesuai bagian uji parsial pada PDF:</p>${eq(formulaT)}<h4>Substitusi angka</h4>${eq(`t<sub>hitung</sub> = ${frac(`${fmt(m.r, 3)}√(${fmt(m.n - 2, 0)})`, `√(1 − ${fmt(m.r, 3)}<sup>2</sup>)`)} = ${fmt(m.t, 3)}`)}${eq(`t<sub>tabel</sub> = t<sub>α/2;db</sub> = t<sub>0,025;${fmt(m.n - 2, 0)}</sub> = ±${fmt(crit.t16, 3)}`)}<div class="formula-note">Kriteria PDF: H<sub>0</sub> ditolak jika t<sub>0</sub> < −t<sub>α/2;n−2</sub> atau t<sub>0</sub> > t<sub>α/2;n−2</sub>.</div>${closeBottom}` },
+                JB: { title: 'Uji Normalitas Residual', body: `<p>Pada PDF, uji normalitas disebut sebagai uji prasyarat, tetapi rumus detailnya tidak ditampilkan pada slide. Prototype ini memakai Jarque-Bera sebagai rumus operasional tambahan.</p>${eq(`JB = ${frac('n', '6')} (S<sup>2</sup> + ${frac('(K − 3)<sup>2</sup>', '4')})`)}${twoCol(eq(`S = ${fmt(m.skew, 3)}`), eq(`K = ${fmt(m.kurt, 3)}`))}${eq(`JB = ${fmt(m.JB, 3)}`)}${closeBottom}` },
+                'uji-normalitas': { title: '1. Uji Normalitas Residual', body: `<ul><li><b>H<sub>0</sub>:</b> residual berdistribusi normal</li><li><b>H<sub>1</sub>:</b> residual tidak berdistribusi normal</li><li><b>α:</b> 0,05</li><li><b>Daerah kritis:</b> H<sub>0</sub> ditolak jika JB > 5,991</li></ul>${eq(`JB = ${frac('n', '6')} (S<sup>2</sup> + ${frac('(K − 3)<sup>2</sup>', '4')}) = ${fmt(m.JB, 3)}`)}<div class="formula-note">Keputusan: ${m.JB < crit.chi2_2 ? 'H₀ diterima, residual normal.' : 'H₀ ditolak, residual tidak normal.'}</div>${closeBottom}` },
+                'uji-f': { title: '2. Uji F / Goodness of Fit', body: `<ul><li><b>H<sub>0</sub>:</b> b = 0, model tidak dapat digunakan untuk memprediksi Y</li><li><b>H<sub>1</sub>:</b> b ≠ 0, model dapat digunakan untuk memprediksi Y</li><li><b>α:</b> 0,05</li><li><b>Daerah penolakan:</b> H<sub>0</sub> ditolak jika F<sub>hitung</sub> > F<sub>tabel</sub></li></ul>${eq(`F<sub>tabel</sub> = F<sub>α;(db<sub>reg</sub>,db<sub>res</sub>)</sub> = F<sub>0,05;(1,${fmt(m.n - 2, 0)})</sub> = ${fmt(crit.f116, 3)}`)}${twoCol(eq(`JK<sub>reg</sub> = ${sigma}(Ŷ − Ȳ)<sup>2</sup> = ${fmt(m.SSR, 3)}`), eq(`JK<sub>res</sub> = ${sigma}(Y<sub>i</sub> − Ŷ)<sup>2</sup> = ${fmt(m.SSE, 3)}`))}${twoCol(eq(`RK<sub>reg</sub> = ${frac('JK<sub>reg</sub>', 'db<sub>reg</sub>')} = ${fmt(m.RKreg, 3)}`), eq(`RK<sub>res</sub> = ${frac('JK<sub>res</sub>', 'db<sub>res</sub>')} = ${fmt(m.RKres, 3)}`))}${eq(`F<sub>reg</sub> = ${frac('RK<sub>reg</sub>', 'RK<sub>res</sub>')} = ${fmt(m.F, 3)}`)}<div class="formula-note">Keputusan: ${m.F > crit.f116 ? 'H₀ ditolak, model regresi fit/layak dipakai.' : 'H₀ gagal ditolak, model belum fit.'}</div>${closeBottom}` },
+                'uji-t': { title: '3. Uji t / Uji Parsial', body: `<ul><li><b>H<sub>0</sub>:</b> ρ = 0, tidak ada pengaruh variabel X terhadap Y</li><li><b>H<sub>1</sub>:</b> ρ ≠ 0, ada pengaruh variabel X terhadap Y</li><li><b>α:</b> 0,05</li><li><b>Daerah kritis:</b> H<sub>0</sub> ditolak jika t<sub>0</sub> < −t<sub>α/2;n−2</sub> atau t<sub>0</sub> > t<sub>α/2;n−2</sub></li></ul>${eq(`t<sub>tabel</sub> = t<sub>α/2;db</sub> = t<sub>0,025;${fmt(m.n - 2, 0)}</sub> = ±${fmt(crit.t16, 3)}`)}${eq(formulaR)}${eq(formulaT)}<h4>Substitusi angka</h4>${eq(`t<sub>hitung</sub> = ${frac(`${fmt(m.r, 3)}√(${fmt(m.n - 2, 0)})`, `√(1 − ${fmt(m.r, 3)}<sup>2</sup>)`)} = ${fmt(m.t, 3)}`)}<div class="formula-note">Keputusan: ${abs(m.t) > crit.t16 ? 'H₀ ditolak, curah hujan berpengaruh signifikan terhadap tinggi genangan.' : 'H₀ gagal ditolak, curah hujan belum berpengaruh signifikan.'}</div>${closeBottom}` },
+                'uji-r2': { title: '4. Koefisien Determinasi', body: `<p>Sesuai materi PDF, koefisien determinasi digunakan untuk mengetahui besarnya kontribusi X dalam menjelaskan Y.</p>${eq(formulaR2)}<h4>Substitusi angka</h4>${eq(`R<sup>2</sup> = ${frac(`${fmt(m.SST, 3)} − ${fmt(m.SSE, 3)}`, `${fmt(m.SST, 3)}`)} = ${fmt(m.R2, 3)} = ${fmt(m.R2 * 100, 2)}%`)}<div class="formula-note">Interpretasi: ${fmt(m.R2 * 100, 2)}% variasi tinggi genangan dijelaskan oleh curah hujan.</div>${closeBottom}` }
+            };
+            const chosen = sections[key] || { title: 'Detail Rumus', body: '<p>Rumus belum tersedia.</p>' };
+            titleEl.innerHTML = chosen.title; bodyEl.innerHTML = chosen.body; $('formulaModal').classList.add('show');
+        }
+        function closeFormulaModal() { const modal = $('formulaModal'); if (modal) modal.classList.remove('show'); }
+        document.addEventListener('click', (e) => { const trigger = e.target.closest('[data-formula]'); if (trigger) { openFormulaModal(trigger.dataset.formula) } });
+        function drawChart(m, currentX, currentY) { const c = $('chart'), ctx = c.getContext('2d'), w = c.width, h = c.height, p = { l: 48, r: 16, t: 16, b: 34 }; ctx.clearRect(0, 0, w, h); const xs = m.enriched.map(d => d.x).concat([currentX, 0]), ys = m.enriched.map(d => d.y).concat([currentY, 0]), maxX = Math.max(...xs) * 1.08, maxY = Math.max(...ys) * 1.15; const sx = x => p.l + x / maxX * (w - p.l - p.r), sy = y => h - p.b - y / maxY * (h - p.t - p.b); ctx.strokeStyle = 'rgba(255,255,255,.1)'; ctx.lineWidth = 1; for (let i = 0; i < 5; i++) { let y = p.t + i * (h - p.t - p.b) / 4; ctx.beginPath(); ctx.moveTo(p.l, y); ctx.lineTo(w - p.r, y); ctx.stroke() } for (let i = 0; i < 6; i++) { let x = p.l + i * (w - p.l - p.r) / 5; ctx.beginPath(); ctx.moveTo(x, p.t); ctx.lineTo(x, h - p.b); ctx.stroke() } ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.moveTo(p.l, p.t); ctx.lineTo(p.l, h - p.b); ctx.lineTo(w - p.r, h - p.b); ctx.stroke(); ctx.strokeStyle = '#55c7ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(sx(0), sy(Math.max(0, m.b0))); ctx.lineTo(sx(maxX), sy(Math.max(0, m.b0 + m.b1 * maxX))); ctx.stroke(); m.enriched.forEach(d => { ctx.fillStyle = '#d7efff'; ctx.beginPath(); ctx.arc(sx(d.x), sy(d.y), 4, 0, Math.PI * 2); ctx.fill() }); ctx.fillStyle = '#ff5b76'; ctx.beginPath(); ctx.arc(sx(currentX), sy(currentY), 7, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = 'rgba(244,248,255,.85)'; ctx.font = '12px Segoe UI'; ctx.fillText('Y: tinggi genangan (cm)', 8, 14); ctx.fillText('X: curah hujan (mm)', w - 140, h - 10); ctx.fillText(`Input: ${fmt0(currentX)} mm → ${fmt(currentY, 1)} cm`, Math.min(w - 190, Math.max(p.l, sx(currentX) - 60)), Math.max(22, sy(currentY) - 12)) }
+        function recalc() { if (data.length < 4) { alert('Minimal 4 data latih untuk menghitung regresi dan uji.'); return } const m = regression(data); lastModel = m; renderTable(m); renderSummary(m); renderTests(m); updateVisual(m) }
+        const on = (id, event, handler) => {
+            const el = $(id);
+            if (el) el.addEventListener(event, handler);
+        };
+
+        on('rainInput', 'input', () => updateVisual(regression(data)));
+        on('rainRange', 'input', () => {
+            $('rainInput').value = $('rainRange').value;
+            updateVisual(regression(data));
+        });
+        on('predictBtn', 'click', () => updateVisual(regression(data)));
+        on('clearBtn', 'click', () => {
+            $('rainInput').value = 0;
+            $('rainRange').value = 0;
+            updateVisual(regression(data));
+        });
+        on('resetBtn', 'click', () => {
+            data = JSON.parse(JSON.stringify(defaultData));
+            $('rainInput').value = 85;
+            $('rainRange').value = 85;
+            recalc();
+        });
+        on('addRowBtn', 'click', () => {
+            const x = parseFloat($('trainX').value), y = parseFloat($('trainY').value);
+            if (!Number.isFinite(x) || !Number.isFinite(y)) {
+                alert('Masukkan nilai X curah hujan dan Y genangan terlebih dahulu.');
+                return;
+            }
+            data.push({ x, y });
+            $('trainX').value = '';
+            $('trainY').value = '';
+            recalc();
+        });
+        on('clearDataBtn', 'click', () => {
+            if (confirm('Kosongkan data latih? Setelah itu tambahkan minimal 4 data baru.')) {
+                data = [];
+                renderTable({ enriched: [], sx: 0, sy: 0, sx2: 0, sy2: 0, sxy: 0, SSE: 0 });
+                $('summaryGrid').innerHTML = '<div class="sum-card"><span>Status</span><strong>Data kosong</strong></div>';
+                $('tests').innerHTML = '<div class="test"><b>Tambahkan minimal 4 baris data latih</b><br><small>Contoh: X=10, Y=5; X=20, Y=10; X=40, Y=21; X=80, Y=39.</small></div>';
+            }
+        });
+        on('recalcBtn', 'click', () => {
+            if (data.length < 4) {
+                alert('Minimal 4 data latih untuk menghitung regresi.');
+                return;
+            }
+            recalc();
+        });
+        on('togglePanel', 'click', () => document.body.classList.toggle('hiddenBottom'));
+        on('addNoiseBtn', 'click', () => {
+            data = data.map(d => ({ x: d.x, y: Math.max(0, +(d.y + (Math.random() - .5) * 4).toFixed(1)) }));
+            recalc();
+        });
+        on('closeEditModalBtn', 'click', closeEditModal);
+        on('cancelEditBtn', 'click', closeEditModal);
+        on('editForm', 'submit', (e) => {
+            e.preventDefault();
+            saveEditModal();
+        });
+        on('formulaModal', 'click', (e) => {
+            if (e.target.id === 'formulaModal') closeFormulaModal();
+        });
+        on('editModal', 'click', (e) => {
+            if (e.target.id === 'editModal') closeEditModal();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            if ($('editModal')?.classList.contains('show')) {
+                closeEditModal();
+                return;
+            }
+            closeFormulaModal();
+        });
+        recalc();
+    </script>
+</body>
+
+</html>
