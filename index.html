@@ -1140,6 +1140,37 @@
             gap: 10px
         }
 
+        .mobile-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 10, 20, .28);
+            backdrop-filter: none;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .22s ease;
+            z-index: 69
+        }
+
+        .mobile-backdrop.show {
+            opacity: 1;
+            pointer-events: auto
+        }
+
+        .mobile-fab {
+            display: none
+        }
+
+        .mobile-fab-btn {
+            border: 0;
+            border-radius: 999px;
+            padding: 11px 14px;
+            font-size: .82rem;
+            font-weight: 900;
+            color: #06111f;
+            background: linear-gradient(135deg, var(--blue), var(--blue2));
+            box-shadow: 0 12px 24px rgba(0, 0, 0, .3)
+        }
+
         @media(max-width:700px) {
             .math-grid {
                 grid-template-columns: 1fr
@@ -1161,13 +1192,6 @@
 
             .panel {
                 border-radius: 16px
-            }
-
-            .input-panel,
-            .result-panel,
-            .note,
-            .bottom {
-                margin: 10px !important
             }
 
             .input-panel,
@@ -1278,14 +1302,6 @@
         }
 
         @media(max-width:420px) {
-
-            .input-panel,
-            .result-panel,
-            .note,
-            .bottom {
-                margin: 8px !important
-            }
-
             .title {
                 font-size: .94rem
             }
@@ -1307,27 +1323,56 @@
 
         @media(max-width:1050px) {
             body {
-                overflow: auto
+                overflow: auto;
+                padding-bottom: calc(84px + env(safe-area-inset-bottom))
             }
 
-            .input-panel,
-            .result-panel,
-            .note,
-            .bottom,
-            .toggle {
-                position: relative;
-                top: auto;
-                left: auto;
-                right: auto;
-                bottom: auto;
-                margin: 14px;
-                width: auto
+            body.mobile-sheet-active {
+                overflow: hidden
             }
 
             .overlay {
                 position: relative;
-                z-index: 30;
+                z-index: 70;
                 padding: 10px
+            }
+
+            .note {
+                position: fixed;
+                left: 10px;
+                right: 10px;
+                top: 10px;
+                transform: none;
+                margin: 0;
+                z-index: 67
+            }
+
+            .input-panel,
+            .result-panel,
+            .bottom {
+                position: fixed;
+                left: 10px;
+                right: 10px;
+                bottom: calc(10px + env(safe-area-inset-bottom));
+                top: auto;
+                width: auto;
+                margin: 0 !important;
+                z-index: 72;
+                border-radius: 18px;
+                max-height: min(78vh, 690px);
+                overflow: auto;
+                transform: translateY(calc(100% + 24px));
+                opacity: 0;
+                pointer-events: none;
+                transition: transform .3s ease, opacity .25s ease
+            }
+
+            .input-panel.sheet-open,
+            .result-panel.sheet-open,
+            .bottom.sheet-open {
+                transform: translateY(0);
+                opacity: 1;
+                pointer-events: auto
             }
 
             .bottom {
@@ -1339,17 +1384,37 @@
                 margin-bottom: 12px
             }
 
+            .cards,
+            .summary {
+                grid-template-columns: 1fr 1fr
+            }
+
             .toggle {
                 display: none
             }
 
-            .note {
-                transform: none
+            .mobile-fab {
+                position: fixed;
+                left: 50%;
+                bottom: calc(16px + env(safe-area-inset-bottom));
+                transform: translateX(-50%);
+                z-index: 75;
+                display: flex;
+                gap: 8px;
+                flex-wrap: wrap;
+                justify-content: center;
+                max-width: calc(100vw - 20px);
+                transition: opacity .2s ease, transform .2s ease
             }
 
-            .cards,
-            .summary {
-                grid-template-columns: 1fr 1fr
+            .mobile-fab-btn {
+                min-width: 92px
+            }
+
+            body.mobile-sheet-active .mobile-fab {
+                opacity: 0;
+                pointer-events: none;
+                transform: translate(-50%, 22px)
             }
         }
     </style>
@@ -1383,7 +1448,7 @@
 
     <div class="overlay">
         <div class="note" id="noteText">Data simulasi akademik • model dihitung dari dataset seperti olah Excel</div>
-        <section class="panel input-panel">
+        <section class="panel input-panel" id="inputPanel">
             <!-- <div class="brand">
                 <div class="logo">🌧️</div>
                 <div>
@@ -1401,7 +1466,7 @@
                 latih di bawah.</p>
         </section>
 
-        <section class="panel result-panel">
+        <section class="panel result-panel" id="resultPanel">
             <h2 class="title">Hasil Simulasi</h2>
             <p class="sub" id="formulaText">Ŷ = b0 + b1X</p>
             <div class="big" id="predictedWater">42,5 cm</div>
@@ -1445,6 +1510,12 @@
                 <div class="tests" id="tests"></div>
             </div>
         </section>
+    </div>
+    <div class="mobile-backdrop" id="mobileBackdrop"></div>
+    <div class="mobile-fab" id="mobileFab">
+        <button class="mobile-fab-btn" type="button" data-target="inputPanel">Input</button>
+        <button class="mobile-fab-btn" type="button" data-target="resultPanel">Hasil</button>
+        <button class="mobile-fab-btn" type="button" data-target="bottomPanel">Data</button>
     </div>
     <div class="formula-modal" id="formulaModal">
         <div class="formula-dialog">
@@ -1638,6 +1709,28 @@
             const chosen = sections[key] || { title: 'Detail Rumus', body: '<p>Rumus belum tersedia.</p>' };
             titleEl.innerHTML = chosen.title; bodyEl.innerHTML = chosen.body; $('formulaModal').classList.add('show');
         }
+
+        const mobileSheetIds = ['inputPanel', 'resultPanel', 'bottomPanel'];
+        const isMobileView = () => window.matchMedia('(max-width: 1050px)').matches;
+        function closeMobileSheets() {
+            mobileSheetIds.forEach(id => $(id)?.classList.remove('sheet-open'));
+            $('mobileBackdrop')?.classList.remove('show');
+            document.body.classList.remove('mobile-sheet-active');
+        }
+        function openMobileSheet(targetId) {
+            if (!isMobileView()) return;
+            const target = $(targetId);
+            if (!target) return;
+            const isAlreadyOpen = target.classList.contains('sheet-open');
+            closeMobileSheets();
+            if (isAlreadyOpen) return;
+            target.classList.add('sheet-open');
+            $('mobileBackdrop')?.classList.add('show');
+            document.body.classList.add('mobile-sheet-active');
+        }
+        function syncMobileSheetsOnResize() {
+            if (!isMobileView()) closeMobileSheets();
+        }
         function closeFormulaModal() { const modal = $('formulaModal'); if (modal) modal.classList.remove('show'); }
         document.addEventListener('click', (e) => { const trigger = e.target.closest('[data-formula]'); if (trigger) { openFormulaModal(trigger.dataset.formula) } });
         function drawChart(m, currentX, currentY) { const c = $('chart'), ctx = c.getContext('2d'), w = c.width, h = c.height, p = { l: 48, r: 16, t: 16, b: 34 }; ctx.clearRect(0, 0, w, h); const xs = m.enriched.map(d => d.x).concat([currentX, 0]), ys = m.enriched.map(d => d.y).concat([currentY, 0]), maxX = Math.max(...xs) * 1.08, maxY = Math.max(...ys) * 1.15; const sx = x => p.l + x / maxX * (w - p.l - p.r), sy = y => h - p.b - y / maxY * (h - p.t - p.b); ctx.strokeStyle = 'rgba(255,255,255,.1)'; ctx.lineWidth = 1; for (let i = 0; i < 5; i++) { let y = p.t + i * (h - p.t - p.b) / 4; ctx.beginPath(); ctx.moveTo(p.l, y); ctx.lineTo(w - p.r, y); ctx.stroke() } for (let i = 0; i < 6; i++) { let x = p.l + i * (w - p.l - p.r) / 5; ctx.beginPath(); ctx.moveTo(x, p.t); ctx.lineTo(x, h - p.b); ctx.stroke() } ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.moveTo(p.l, p.t); ctx.lineTo(p.l, h - p.b); ctx.lineTo(w - p.r, h - p.b); ctx.stroke(); ctx.strokeStyle = '#55c7ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(sx(0), sy(Math.max(0, m.b0))); ctx.lineTo(sx(maxX), sy(Math.max(0, m.b0 + m.b1 * maxX))); ctx.stroke(); m.enriched.forEach(d => { ctx.fillStyle = '#d7efff'; ctx.beginPath(); ctx.arc(sx(d.x), sy(d.y), 4, 0, Math.PI * 2); ctx.fill() }); ctx.fillStyle = '#ff5b76'; ctx.beginPath(); ctx.arc(sx(currentX), sy(currentY), 7, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = 'rgba(244,248,255,.85)'; ctx.font = '12px Segoe UI'; ctx.fillText('Y: tinggi genangan (cm)', 8, 14); ctx.fillText('X: curah hujan (mm)', w - 140, h - 10); ctx.fillText(`Input: ${fmt0(currentX)} mm → ${fmt(currentY, 1)} cm`, Math.min(w - 190, Math.max(p.l, sx(currentX) - 60)), Math.max(22, sy(currentY) - 12)) }
@@ -1707,8 +1800,17 @@
         on('editModal', 'click', (e) => {
             if (e.target.id === 'editModal') closeEditModal();
         });
+        document.querySelectorAll('.mobile-fab-btn').forEach(btn => {
+            btn.addEventListener('click', () => openMobileSheet(btn.dataset.target));
+        });
+        on('mobileBackdrop', 'click', closeMobileSheets);
+        window.addEventListener('resize', syncMobileSheetsOnResize);
         document.addEventListener('keydown', (e) => {
             if (e.key !== 'Escape') return;
+            if (document.body.classList.contains('mobile-sheet-active')) {
+                closeMobileSheets();
+                return;
+            }
             if ($('editModal')?.classList.contains('show')) {
                 closeEditModal();
                 return;
